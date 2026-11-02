@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { Check, Code2, Copy, FileCode, FileText } from 'lucide-react'
 import type { CodeLine } from '@/lib/highlight'
 import type { TocHeading } from '@/lib/toc'
@@ -65,6 +66,12 @@ export function SystemFilePane({ slug, file, filePaths, title, metrics }: System
     if (!file.content) return
     await copyText(file.content)
   }
+
+  useHotkey('Alt+Z', toggleWrapLines)
+  useHotkey('Y', () => {
+    if (document.querySelector('[role="dialog"]') !== null) return
+    void copyCurrentContent()
+  })
 
   return (
     <>

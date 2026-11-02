@@ -8,6 +8,7 @@ import { SystemFilePane, type RenderedSystemFile } from './system-file-pane'
 
 vi.mock('next/navigation', () => ({
   usePathname: () => '/systems/mini-raft/cmd/main.go',
+  useRouter: () => ({ push: vi.fn() }),
 }))
 
 beforeEach(() => {

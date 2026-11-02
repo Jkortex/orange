@@ -18,7 +18,11 @@ afterEach(() => {
  * 后三条描述的还是根本不存在的「命令面板模式」。误导比没有更糟，故固化清单：
  * 下面每一条都能在源码里找到对应的处理器 ——
  *   Ctrl/⌘+K 与 / → search-dialog.tsx 的 window keydown
- *   [ ]           → adjacent-nav.tsx 的 useHotkey
+ *   [ ]           → adjacent-nav.tsx（文章）/ system-shell.tsx（工程）
+ *   Ctrl/⌘+P、f   → system-shell.tsx 的 useHotkey（工程文件跳转）
+ *   e             → system-shell.tsx 的 useHotkey（聚焦文件树）
+ *   ↑↓ j k ← →    → system-file-tree.tsx 的 keydown（树内导航）
+ *   Alt+Z、y      → system-file-pane.tsx 的 useHotkey（折行 / 复制全文）
  *   t             → theme-toggle.tsx 的 useHotkey
  *   ?             → 本文件
  *   Esc           → Radix Dialog（ui/dialog.tsx）
@@ -27,6 +31,12 @@ afterEach(() => {
 const IMPLEMENTED_KEYS = [
   'Ctrl/⌘ + K  或  /',
   '[  /  ]',
+  'Ctrl/⌘ + P  或  f',
+  'e',
+  '↑ / ↓  或  j / k',
+  '←  /  →',
+  'Alt + Z',
+  'y',
   'g',
   '1 / 2 / 3',
   'w  /  l',

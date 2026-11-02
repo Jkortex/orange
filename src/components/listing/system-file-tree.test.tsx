@@ -81,6 +81,48 @@ describe('SystemFileTree 树形文件导航', () => {
     expect(fireEvent.click(screen.getByRole('link', { name: /go\.mod/ }))).toBe(true)
   })
 
+  it('键盘：↑↓ 移动焦点，←→ 折叠展开', () => {
+    render(<SystemFileTree tree={mockTree} slug="mini-raft" activePath="SYSTEM.md" />)
+
+    const nav = screen.getByRole('navigation', { name: '工程文件导航' })
+    const systemLink = screen.getByRole('link', { name: /SYSTEM\.md/ })
+    const internalBtn = screen.getByRole('button', { name: /internal/ })
+
+    systemLink.focus()
+    expect(document.activeElement).toBe(systemLink)
+
+    fireEvent.keyDown(nav, { key: 'ArrowDown' })
+    expect(document.activeElement).toBe(internalBtn)
+    // 焦点项即树的 tab 停靠点
+    expect(internalBtn.getAttribute('tabindex')).toBe('0')
+    expect(systemLink.getAttribute('tabindex')).toBe('-1')
+
+    // ← 折叠当前目录
+    fireEvent.keyDown(nav, { key: 'ArrowLeft' })
+    expect(screen.queryByText('raft')).toBeNull()
+
+    // → 重新展开
+    fireEvent.keyDown(nav, { key: 'ArrowRight' })
+    expect(screen.getByText('raft')).toBeTruthy()
+
+    // j/k 作为方向键别名
+    fireEvent.keyDown(nav, { key: 'j' })
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: /raft/ }))
+    fireEvent.keyDown(nav, { key: 'k' })
+    expect(document.activeElement).toBe(internalBtn)
+  })
+
+  it('键盘：← 在子项上回到父目录', () => {
+    render(<SystemFileTree tree={mockTree} slug="mini-raft" activePath="internal/raft/state.go" />)
+
+    const nav = screen.getByRole('navigation', { name: '工程文件导航' })
+    const stateLink = screen.getByRole('link', { name: /state\.go/ })
+    stateLink.focus()
+
+    fireEvent.keyDown(nav, { key: 'ArrowLeft' })
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: /raft/ }))
+  })
+
   it('切换到被折叠目录内的文件时自动补开祖先目录', () => {
     const { rerender } = render(
       <SystemFileTree tree={mockTree} slug="mini-raft" activePath="SYSTEM.md" />,

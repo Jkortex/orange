@@ -15,10 +15,23 @@ import type { FileTreeNode } from '@/lib/content'
 import { alignSystemPaneToTop } from '@/lib/scroll'
 import { systemFileHref } from '@/lib/system-routes'
 
+/*
+ * 文件树键盘导航（VSCode 式）：
+ * - 整棵树一个 tab 停靠点（roving tabindex），e 键直接聚焦当前项
+ * - ↑/↓ 或 j/k 移动，←/→ 折叠展开或回父级，Home/End 到首尾
+ * - ↵/空格沿用原生行为（链接导航、按钮折叠），无需自绘
+ */
+
 export type SystemFileTreeProps = {
   tree: FileTreeNode[]
   slug: string
   activePath: string
+}
+
+type VisibleNode = {
+  path: string
+  type: 'file' | 'directory'
+  parent: string | null
 }
 
 function getFileIcon(name: string) {
@@ -73,6 +86,7 @@ export function SystemFileTree({ tree, slug, activePath }: SystemFileTreeProps) 
   }, [activePath, tree])
 
   const [openPaths, setOpenPaths] = useState<Set<string>>(initialOpenPaths)
+  const [focusedPath, setFocusedPath] = useState(activePath)
   const navRef = useRef<HTMLElement>(null)
 
   // 外壳常驻后展开状态不再随导航重置：切到被折叠目录里的文件时补开其祖先
@@ -86,6 +100,11 @@ export function SystemFileTree({ tree, slug, activePath }: SystemFileTreeProps) 
     })
   }, [activePath])
 
+  // 导航到别的文件后，树的键盘停靠点跟着当前文件走
+  useEffect(() => {
+    setFocusedPath(activePath)
+  }, [activePath])
+
   // 深链/搜索/返回进入深层文件时，当前项可能落在树的视口外：
   // 等祖先目录展开后再揭示，block:'nearest' 只滚树容器，不带动页面
   useEffect(() => {
@@ -93,10 +112,30 @@ export function SystemFileTree({ tree, slug, activePath }: SystemFileTreeProps) 
     const frame = requestAnimationFrame(() => {
       navRef.current
         ?.querySelector<HTMLElement>('[aria-current="page"]')
-        ?.scrollIntoView({ block: 'nearest' })
+        ?.scrollIntoView?.({ block: 'nearest' })
     })
     return () => cancelAnimationFrame(frame)
   }, [activePath])
+
+  // 可见项（已展开的层级），键盘移动只在这条序列上走
+  const visibleNodes = useMemo<VisibleNode[]>(() => {
+    const out: VisibleNode[] = []
+    const walk = (nodes: FileTreeNode[], parent: string | null) => {
+      for (const node of nodes) {
+        out.push({ path: node.path, type: node.type, parent })
+        if (node.type === 'directory' && openPaths.has(node.path) && node.children) {
+          walk(node.children, node.path)
+        }
+      }
+    }
+    walk(tree, null)
+    return out
+  }, [tree, openPaths])
+
+  // 折叠后原停靠点可能不可见，退回第一项，保证树始终有一个 tab 停靠点
+  const tabbablePath = visibleNodes.some((node) => node.path === focusedPath)
+    ? focusedPath
+    : visibleNodes[0]?.path
 
   function toggleDirectory(dirPath: string) {
     setOpenPaths((prev) => {
@@ -110,10 +149,60 @@ export function SystemFileTree({ tree, slug, activePath }: SystemFileTreeProps) 
     })
   }
 
+  function focusItem(path: string) {
+    setFocusedPath(path)
+    navRef.current?.querySelector<HTMLElement>(`[data-path="${path}"]`)?.focus()
+  }
+
+  function handleKeyDown(event: React.KeyboardEvent<HTMLElement>) {
+    const index = visibleNodes.findIndex((node) => node.path === focusedPath)
+    if (index === -1) return
+    const current = visibleNodes[index]
+
+    function move(targetIndex: number) {
+      const target = visibleNodes[Math.max(0, Math.min(targetIndex, visibleNodes.length - 1))]
+      if (target) focusItem(target.path)
+    }
+
+    switch (event.key) {
+      case 'ArrowDown':
+      case 'j':
+        move(index + 1)
+        break
+      case 'ArrowUp':
+      case 'k':
+        move(index - 1)
+        break
+      case 'Home':
+        move(0)
+        break
+      case 'End':
+        move(visibleNodes.length - 1)
+        break
+      case 'ArrowRight':
+        if (current.type === 'directory') {
+          if (openPaths.has(current.path)) move(index + 1)
+          else toggleDirectory(current.path)
+        }
+        break
+      case 'ArrowLeft':
+        if (current.type === 'directory' && openPaths.has(current.path)) {
+          toggleDirectory(current.path)
+        } else if (current.parent) {
+          focusItem(current.parent)
+        }
+        break
+      default:
+        return
+    }
+    event.preventDefault()
+  }
+
   function renderNode(node: FileTreeNode, depth = 0) {
     const isDir = node.type === 'directory'
     const isOpen = openPaths.has(node.path)
     const isActive = node.path === activePath
+    const isTabbable = node.path === tabbablePath
     const paddingLeft = `${depth * 0.75 + 0.5}rem`
 
     if (isDir) {
@@ -121,10 +210,13 @@ export function SystemFileTree({ tree, slug, activePath }: SystemFileTreeProps) 
         <li key={node.path} className="space-y-0.5">
           <button
             type="button"
+            data-path={node.path}
+            tabIndex={isTabbable ? 0 : -1}
+            onFocus={() => setFocusedPath(node.path)}
             onClick={() => toggleDirectory(node.path)}
             aria-expanded={isOpen}
             style={{ paddingLeft }}
-            className="type-meta flex w-full items-center gap-1.5 rounded-md py-1.5 pr-2 text-left font-mono text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="type-meta flex w-full items-center gap-1.5 rounded-md py-1.5 pr-2 text-left font-mono text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:outline-none"
           >
             {isOpen ? (
               <ChevronDown className="size-3.5 shrink-0 opacity-70" aria-hidden />
@@ -151,6 +243,9 @@ export function SystemFileTree({ tree, slug, activePath }: SystemFileTreeProps) 
         <Link
           href={systemFileHref(slug, node.path)}
           scroll={false}
+          data-path={node.path}
+          tabIndex={isTabbable ? 0 : -1}
+          onFocus={() => setFocusedPath(node.path)}
           aria-current={isActive ? 'page' : undefined}
           onClick={
             isActive
@@ -161,7 +256,7 @@ export function SystemFileTree({ tree, slug, activePath }: SystemFileTreeProps) 
               : undefined
           }
           style={{ paddingLeft }}
-          className={`type-meta flex w-full items-center gap-1.5 rounded-md py-1.5 pr-2 text-left font-mono transition-colors ${
+          className={`type-meta flex w-full items-center gap-1.5 rounded-md py-1.5 pr-2 text-left font-mono transition-colors focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:outline-none ${
             isActive
               ? 'bg-primary/10 font-medium text-primary'
               : 'text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -176,7 +271,13 @@ export function SystemFileTree({ tree, slug, activePath }: SystemFileTreeProps) 
   }
 
   return (
-    <nav ref={navRef} aria-label="工程文件导航" className="space-y-1">
+    <nav
+      ref={navRef}
+      id="system-file-tree"
+      aria-label="工程文件导航"
+      onKeyDown={handleKeyDown}
+      className="space-y-1"
+    >
       <ul className="space-y-0.5">{tree.map((node) => renderNode(node, 0))}</ul>
     </nav>
   )

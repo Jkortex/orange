@@ -6,6 +6,7 @@ import type { SystemPackageOutline } from '@/lib/content'
 
 vi.mock('next/navigation', () => ({
   usePathname: () => '/systems/mini-raft/internal/raft/state.go',
+  useRouter: () => ({ push: vi.fn() }),
 }))
 
 import { SystemShell } from './system-shell'

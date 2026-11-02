@@ -24,7 +24,13 @@ export interface ShortcutItem {
  */
 export const SHORTCUTS: ShortcutItem[] = [
   { keys: 'Ctrl/⌘ + K  或  /', desc: '打开站内搜索' },
-  { keys: '[  /  ]', desc: '上一篇 / 下一篇（仅文章详情）' },
+  { keys: '[  /  ]', desc: '上一篇 / 下一篇（仅文章详情）；上一个 / 下一个文件（仅工程页）' },
+  { keys: 'Ctrl/⌘ + P  或  f', desc: '在本工程内按路径查找文件（仅工程页）' },
+  { keys: 'e', desc: '聚焦工程文件树（仅工程页）' },
+  { keys: '↑ / ↓  或  j / k', desc: '文件树内移动（仅工程页）' },
+  { keys: '←  /  →', desc: '文件树折叠展开 / 回到父目录（仅工程页）' },
+  { keys: 'Alt + Z', desc: '代码自动折行（仅工程页）' },
+  { keys: 'y', desc: '复制当前文件全文（仅工程页）' },
   { keys: 'g', desc: '转到 AI 解释章节（DeepSeek / Gemini，仅文章详情）' },
   { keys: '1 / 2 / 3', desc: '分栏文章：仅看精炼 / 双栏 / 仅看原著' },
   { keys: 'w  /  l', desc: '分栏文章：宽屏模式 / 长文模式' },

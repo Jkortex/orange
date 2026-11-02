@@ -1,7 +1,8 @@
 'use client'
 
 import { createContext, useContext, useMemo, useState } from 'react'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { Download, GitBranch } from 'lucide-react'
 import type { SystemPackageOutline } from '@/lib/content'
 import { formatDate } from '@/lib/format'
@@ -9,7 +10,8 @@ import { DetailHeader } from '@/components/listing/detail-header'
 import { ReadingControls } from '@/components/reading/reading-controls'
 import { ReadingProgress } from '@/components/reading/reading-progress'
 import { SystemFileTree } from '@/components/listing/system-file-tree'
-import { activeSystemPath, systemDownloadHref } from '@/lib/system-routes'
+import { SystemFilePalette } from '@/components/listing/system-file-palette'
+import { activeSystemPath, systemDownloadHref, systemFileHref } from '@/lib/system-routes'
 
 /*
  * 系统工程常驻外壳（挂在 `systems/[slug]/layout.tsx`）：
@@ -40,11 +42,50 @@ export function SystemShell({
   children: React.ReactNode
 }) {
   const pathname = usePathname()
+  const router = useRouter()
   const activePath = useMemo(
     () => activeSystemPath(pathname, outline.slug),
     [pathname, outline.slug],
   )
   const [wrapLines, setWrapLines] = useState(false)
+  const [paletteOpen, setPaletteOpen] = useState(false)
+
+  const activeIndex = outline.filePaths.indexOf(activePath)
+
+  // 浮层（搜索/帮助/本工程文件跳转）开着时不抢单键
+  function isDialogOpen() {
+    return document.querySelector('[role="dialog"]') !== null
+  }
+
+  function goToFile(offset: number) {
+    const target = outline.filePaths[activeIndex + offset]
+    if (!target) return
+    router.push(systemFileHref(outline.slug, target), { scroll: false })
+  }
+
+  function focusFileTree() {
+    const item = document.querySelector<HTMLElement>('#system-file-tree [tabindex="0"]')
+    // 移动端文件树是隐藏的，别把焦点扔进不可见元素
+    if (item && item.offsetParent !== null) item.focus()
+  }
+
+  useHotkey('Mod+P', () => setPaletteOpen((open) => !open))
+  useHotkey('F', () => {
+    if (isDialogOpen()) return
+    setPaletteOpen(true)
+  })
+  useHotkey('E', () => {
+    if (isDialogOpen()) return
+    focusFileTree()
+  })
+  useHotkey('[', () => {
+    if (isDialogOpen()) return
+    goToFile(-1)
+  })
+  useHotkey(']', () => {
+    if (isDialogOpen()) return
+    goToFile(1)
+  })
   const prefs = useMemo<SystemViewPrefs>(
     () => ({ wrapLines, toggleWrapLines: () => setWrapLines((prev) => !prev) }),
     [wrapLines],
@@ -136,6 +177,13 @@ export function SystemShell({
       </SystemViewContext.Provider>
 
       <ReadingControls />
+
+      <SystemFilePalette
+        slug={outline.slug}
+        filePaths={outline.filePaths}
+        open={paletteOpen}
+        onOpenChange={setPaletteOpen}
+      />
     </article>
   )
 }
