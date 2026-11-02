@@ -183,7 +183,7 @@ export function SystemFilePane({ slug, file, filePaths, title, metrics }: System
           ) : (
             <div className="surface-card space-y-3 p-4">
               <p className="type-caption font-semibold uppercase tracking-wider text-muted-foreground">
-                系统指标
+                工程指标
               </p>
               <dl className="space-y-2 text-sm">
                 {metrics.language && (

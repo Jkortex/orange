@@ -9,8 +9,8 @@ vi.mock('@/lib/content', () => ({
 
 const mockedEntries = vi.mocked(getSystemEntries)
 
-describe('/systems 系统列表页', () => {
-  it('正确渲染标题和系统列表项', async () => {
+describe('/systems 工程列表页', () => {
+  it('正确渲染标题和工程列表项', async () => {
     mockedEntries.mockReturnValue([
       {
         collection: 'systems',
@@ -29,7 +29,7 @@ describe('/systems 系统列表页', () => {
     ])
 
     const html = await renderServerComponent(SystemsPage())
-    expect(html).toContain('系统')
+    expect(html).toContain('工程')
     expect(html).toContain('Mini Raft 分布式系统')
     expect(html).toContain('mini-raft')
   })

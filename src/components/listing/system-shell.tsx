@@ -99,7 +99,7 @@ export function SystemShell({
 
       <DetailHeader
         backHref="/systems"
-        backLabel="系统列表"
+        backLabel="工程列表"
         title={data.title}
         meta={
           <>

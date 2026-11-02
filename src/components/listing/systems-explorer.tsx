@@ -22,8 +22,8 @@ export function SystemsExplorer({ systems }: { systems: SystemItem[] }) {
   return (
     <Explorer<SystemItem>
       items={systems}
-      navLabel="系统分类"
-      emptyMessage="还没有系统工程内容。"
+      navLabel="工程分类"
+      emptyMessage="还没有工程内容。"
       unit="项"
       getKey={(sys) => sys.slug}
       rowClassName={SYSTEM_ROW_CLASS}

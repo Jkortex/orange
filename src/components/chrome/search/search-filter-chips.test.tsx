@@ -60,7 +60,7 @@ describe('SearchFilterChips 渲染', () => {
   it('渲染六个范围，当前范围 aria-pressed=true', () => {
     const { pressed } = renderChips('life')
 
-    for (const name of ['全部', '文章', '技能', '系统', '生活', '音乐']) {
+    for (const name of ['全部', '文章', '技能', '工程', '生活', '音乐']) {
       expect(pressed(name)).toBe(name === '生活' ? 'true' : 'false')
     }
   })
@@ -115,7 +115,7 @@ describe('SearchFilterChips 键盘操作', () => {
     // 走到末尾后继续 →：回绕到「全部」
     fireEvent.keyDown(chip('文章'), { key: 'ArrowRight' })
     fireEvent.keyDown(chip('技能'), { key: 'ArrowRight' })
-    fireEvent.keyDown(chip('系统'), { key: 'ArrowRight' })
+    fireEvent.keyDown(chip('工程'), { key: 'ArrowRight' })
     fireEvent.keyDown(chip('生活'), { key: 'ArrowRight' })
     expect(pressed('音乐')).toBe('true')
 

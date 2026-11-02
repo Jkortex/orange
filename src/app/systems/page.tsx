@@ -5,7 +5,7 @@ import { SystemsExplorer, type SystemItem } from '@/components/listing/systems-e
 import { PageHeader } from '@/components/listing/page-header'
 
 export const metadata: Metadata = {
-  title: '系统',
+  title: '工程',
   description: '完整系统设计与工程代码实现浏览。',
 }
 
@@ -25,7 +25,7 @@ export default function SystemsPage() {
   return (
     <div className="mx-auto w-full max-w-5xl animate-in fade-in-50 duration-300">
       <PageHeader
-        title="系统"
+        title="工程"
         description="完整系统设计与工程代码实现，包含核心状态机、协议实现与轻量架构。"
         icon={<Cpu aria-hidden />}
       />
