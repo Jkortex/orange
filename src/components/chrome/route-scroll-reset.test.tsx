@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render } from '@testing-library/react'
 import { RouteScrollReset } from '@/components/chrome/route-scroll-reset'
+import { resetPopStateGuard } from '@/lib/scroll'
 
 let mockPathname = '/posts/first-post'
 
@@ -23,6 +24,8 @@ function freezeClock(start = 1_000) {
 describe('RouteScrollReset 路由滚动复位组件', () => {
   beforeEach(() => {
     vi.stubGlobal('scrollTo', vi.fn())
+    // 时间戳是模块级的，用例之间必须复位
+    resetPopStateGuard()
   })
 
   afterEach(() => {

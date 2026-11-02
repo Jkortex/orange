@@ -83,6 +83,22 @@ describe('SystemFilePane 文件内容面板', () => {
     expect(screen.getByText('# 标题')).toBeTruthy()
   })
 
+  it('点击当前文件的横滑条不导航（回到本文件顶部）', () => {
+    renderPane({
+      path: 'cmd/main.go',
+      content: 'package main',
+      headings: [],
+      node: null,
+      tokens: null,
+    })
+
+    const activeChip = screen.getByRole('link', { name: /cmd\/main\.go/ })
+    expect(fireEvent.click(activeChip)).toBe(false)
+
+    const otherChip = screen.getByRole('link', { name: /README\.md/ })
+    expect(fireEvent.click(otherChip)).toBe(true)
+  })
+
   it('二进制或超大文件只提示路径', () => {
     renderPane({ path: 'logo.png', content: null, headings: [], node: null, tokens: null })
 

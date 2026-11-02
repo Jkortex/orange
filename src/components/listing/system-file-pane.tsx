@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Check, Code2, Copy, FileCode, FileText } from 'lucide-react'
 import type { CodeLine } from '@/lib/highlight'
@@ -10,6 +10,7 @@ import { MobileTocDrawer } from '@/components/reading/mobile-toc-drawer'
 import { useCopyText } from '@/components/primitives/use-copy-text'
 import { SystemCodeView } from '@/components/listing/system-code-view'
 import { useSystemViewPrefs } from '@/components/listing/system-shell'
+import { SYSTEM_PANE_ID, alignSystemPaneToTop, isRecentPopNavigation } from '@/lib/scroll'
 import { systemFileHref } from '@/lib/system-routes'
 
 /*
@@ -49,19 +50,15 @@ export function SystemFilePane({ slug, file, filePaths, title, metrics }: System
   const { wrapLines, toggleWrapLines } = useSystemViewPrefs()
   const { copied, copyText } = useCopyText(2000)
   const [showMarkdownSource, setShowMarkdownSource] = useState(false)
-  const paneRef = useRef<HTMLDivElement>(null)
 
   const isMarkdown = file.path.endsWith('.md')
   const headings = file.headings
 
   // 切文件后若读者已滚到面板内部，就把面板顶对齐顶栏；首屏 scrollY 为 0，不会跳。
+  // 返回/前进时让位给浏览器的滚动恢复，不抢。
   useEffect(() => {
-    const el = paneRef.current
-    if (!el) return
-    const raw = getComputedStyle(document.documentElement).getPropertyValue('--header-height')
-    const headerHeight = Number.parseFloat(raw) || 64
-    const top = el.getBoundingClientRect().top + window.scrollY - headerHeight - 16
-    if (top > 0 && window.scrollY > top) window.scrollTo({ top, behavior: 'instant' })
+    if (isRecentPopNavigation()) return
+    alignSystemPaneToTop({ onlyIfPast: true })
   }, [file.path])
 
   async function copyCurrentContent() {
@@ -71,17 +68,26 @@ export function SystemFilePane({ slug, file, filePaths, title, metrics }: System
 
   return (
     <>
-      <div ref={paneRef} className="min-w-0">
+      <div id={SYSTEM_PANE_ID} className="min-w-0">
         {/* 移动端横向滑动文件栏 (< md) */}
         <div className="mb-4 flex gap-2 overflow-x-auto pb-2 md:hidden">
           {filePaths.map((path) => {
             const isActive = path === file.path
+            // 点当前文件不导航，语义为「回到本文件顶部」
             return (
               <Link
                 key={path}
                 href={systemFileHref(slug, path)}
                 scroll={false}
                 aria-current={isActive ? 'page' : undefined}
+                onClick={
+                  isActive
+                    ? (event) => {
+                        event.preventDefault()
+                        alignSystemPaneToTop()
+                      }
+                    : undefined
+                }
                 className={`type-meta flex shrink-0 items-center gap-1.5 rounded-md border px-3 py-1.5 font-mono transition-colors ${
                   isActive
                     ? 'border-primary/50 bg-primary/10 font-medium text-primary'

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import {
   ChevronDown,
@@ -12,6 +12,7 @@ import {
   FolderOpen,
 } from 'lucide-react'
 import type { FileTreeNode } from '@/lib/content'
+import { alignSystemPaneToTop } from '@/lib/scroll'
 import { systemFileHref } from '@/lib/system-routes'
 
 export type SystemFileTreeProps = {
@@ -72,6 +73,7 @@ export function SystemFileTree({ tree, slug, activePath }: SystemFileTreeProps) 
   }, [activePath, tree])
 
   const [openPaths, setOpenPaths] = useState<Set<string>>(initialOpenPaths)
+  const navRef = useRef<HTMLElement>(null)
 
   // 外壳常驻后展开状态不再随导航重置：切到被折叠目录里的文件时补开其祖先
   useEffect(() => {
@@ -82,6 +84,18 @@ export function SystemFileTree({ tree, slug, activePath }: SystemFileTreeProps) 
       for (const path of missing) next.add(path)
       return next
     })
+  }, [activePath])
+
+  // 深链/搜索/返回进入深层文件时，当前项可能落在树的视口外：
+  // 等祖先目录展开后再揭示，block:'nearest' 只滚树容器，不带动页面
+  useEffect(() => {
+    if (typeof requestAnimationFrame === 'undefined') return
+    const frame = requestAnimationFrame(() => {
+      navRef.current
+        ?.querySelector<HTMLElement>('[aria-current="page"]')
+        ?.scrollIntoView({ block: 'nearest' })
+    })
+    return () => cancelAnimationFrame(frame)
   }, [activePath])
 
   function toggleDirectory(dirPath: string) {
@@ -133,10 +147,19 @@ export function SystemFileTree({ tree, slug, activePath }: SystemFileTreeProps) 
 
     return (
       <li key={node.path}>
+        {/* 点当前文件不导航，语义为「回到本文件顶部」 */}
         <Link
           href={systemFileHref(slug, node.path)}
           scroll={false}
           aria-current={isActive ? 'page' : undefined}
+          onClick={
+            isActive
+              ? (event) => {
+                  event.preventDefault()
+                  alignSystemPaneToTop()
+                }
+              : undefined
+          }
           style={{ paddingLeft }}
           className={`type-meta flex w-full items-center gap-1.5 rounded-md py-1.5 pr-2 text-left font-mono transition-colors ${
             isActive
@@ -153,7 +176,7 @@ export function SystemFileTree({ tree, slug, activePath }: SystemFileTreeProps) 
   }
 
   return (
-    <nav aria-label="工程文件导航" className="space-y-1">
+    <nav ref={navRef} aria-label="工程文件导航" className="space-y-1">
       <ul className="space-y-0.5">{tree.map((node) => renderNode(node, 0))}</ul>
     </nav>
   )
