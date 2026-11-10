@@ -99,6 +99,34 @@ describe('SearchResultsList 渲染', () => {
     expect(within(listbox).getByText('页面小节 (H2)')).toBeTruthy()
   })
 
+  it('excerpt 中的恶意 HTML 被转义为文本，只有 <mark> 作为元素渲染', () => {
+    const { container } = render(
+      <SearchResultsList
+        groups={[
+          {
+            id: 'g',
+            label: '文章与内容',
+            items: [
+              item({
+                id: 'p-xss',
+                title: 'XSS',
+                url: '/posts/xss',
+                excerpt: '<script>alert(1)</script> 正常 <mark>命中</mark>',
+              }),
+            ],
+          },
+        ]}
+        selectedIndex={-1}
+        onSelect={vi.fn()}
+      />,
+    )
+
+    const excerptEl = container.querySelector('.line-clamp-2')
+    expect(excerptEl?.querySelector('script')).toBeNull() // 无 script 元素注入
+    expect(excerptEl?.innerHTML).toContain('&lt;script&gt;') // script 以文本转义展示
+    expect(excerptEl?.querySelector('mark')?.textContent).toBe('命中') // <mark> 仍然渲染
+  })
+
   it('条目徽标按索引元数据渲染，缺失时不占位', () => {
     const { listbox } = renderList()
 

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { sanitizeExcerpt } from '@/lib/pagefind-excerpt'
 import { SEARCH_LISTBOX_ID, searchOptionId, type SearchGroup, type UnifiedSearchItem } from './types'
 
 /*
@@ -83,7 +84,7 @@ export function SearchResultsList({
                         {item.excerpt && (
                           <span
                             className="type-caption mt-1 block text-muted-foreground line-clamp-2 [&>mark]:bg-primary/20 [&>mark]:text-foreground [&>mark]:font-medium"
-                            dangerouslySetInnerHTML={{ __html: item.excerpt }}
+                            dangerouslySetInnerHTML={{ __html: sanitizeExcerpt(item.excerpt) }}
                           />
                         )}
                         {!item.excerpt && item.subtitle && (
