@@ -2,7 +2,7 @@ import { describe, expect, it, beforeEach, afterEach } from 'vitest'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { assertMarkdownFences, buildContentManifest, clearContentCache, ContentNotFoundError, getAdjacentEntries, getAllEntries, getAllTags, getArticleEntries, getCategories, getCollection, getDraft, getDrafts, getEntriesByCategory, getEntriesByTag, getEntry, getSkillEntries, getSkillPackage, isDraftsEnabled, listSkillSlugs } from '@/lib/content'
+import { assertMarkdownFences, assertNoMangledEscapes, buildContentManifest, clearContentCache, ContentNotFoundError, getAdjacentEntries, getAllEntries, getAllTags, getArticleEntries, getCategories, getCollection, getDraft, getDrafts, getEntriesByCategory, getEntriesByTag, getEntry, getSkillEntries, getSkillPackage, isDraftsEnabled, listSkillSlugs } from '@/lib/content'
 
 // 内容层测试：用临时目录构造 fixture，不依赖真实 content/
 let contentDir: string
@@ -857,3 +857,51 @@ nested
   })
 })
 
+describe('assertNoMangledEscapes 控制字符/反斜杠解码残骸校验', () => {
+  it('合法内容（含行首 TAB 的 Go 代码块）正常通过', () => {
+    expect(() => assertNoMangledEscapes('test.md', '正文内容')).not.toThrow()
+    expect(() =>
+      assertNoMangledEscapes('test.md', '```go\n\tfunc x() {}\n```'),
+    ).not.toThrow()
+    expect(() => assertNoMangledEscapes('test.md', '$P \\neq NP$')).not.toThrow()
+  })
+
+  it('含 BEL / FF / BS / CR 等残留控制字符时抛出带文件名与行号的错误', () => {
+    expect(() => assertNoMangledEscapes('test.md', '第一行\n$P \u0007pprox 1$')).toThrowError(
+      /test\.md:2.*控制字符/,
+    )
+    expect(() => assertNoMangledEscapes('t.md', 'a\u0008ullet b')).toThrowError(/t\.md:1/)
+    expect(() => assertNoMangledEscapes('t.md', 'a\u000crac b')).toThrowError(/t\.md:1/)
+    expect(() => assertNoMangledEscapes('t.md', 'a\u000dight b')).toThrowError(/t\.md:1/)
+  })
+
+  it('行中出现的 TAB（非行首缩进）抛错并指出行号', () => {
+    expect(() => assertNoMangledEscapes('test.md', '$n \u0009imes e$')).toThrowError(
+      /test\.md:1.*TAB/,
+    )
+    expect(() => assertNoMangledEscapes('test.md', '首行\n$ \u0009to t$')).toThrowError(
+      /test\.md:2/,
+    )
+  })
+
+  it('行首 TAB（代码缩进）不抛错', () => {
+    expect(() => assertNoMangledEscapes('test.md', '\t\tindented code')).not.toThrow()
+  })
+
+  it('getCollection 加载含残留控制字符的文件时直接阻断并抛出异常', () => {
+    writeFixture(
+      'posts/2026-09-02-bad-escape.md',
+      `---
+title: 坏转义文章
+date: 2026-09-02
+tags: [a]
+---
+
+$P \u0007pprox 1$
+`,
+    )
+    expect(() => getCollection('posts', { contentDir })).toThrowError(
+      /控制字符/,
+    )
+  })
+})

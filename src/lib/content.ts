@@ -231,6 +231,37 @@ export function assertMarkdownFences(filePath: string, content: string): void {
   }
 }
 
+/**
+ * 校验正文不含"反斜杠 LaTeX 转义被解码成 C 控制字符"的残骸：
+ * 若内容曾被当作 C 字符串过一次反转义，\t → TAB、\f → FF、\a → BEL、
+ * \b → BS、\r → CR、\r/\n →（行结束符 normalize 后）裸换行，
+ * 公式会静默渲染成错误结果（如 \text 变成 TAB + ext）。
+ * 规则：除 LF 外不允许任何 C0 控制字符 / DEL；TAB 只允许出现在行首（Go 代码缩进）。
+ */
+export function assertNoMangledEscapes(filePath: string, content: string): void {
+  const lines = content.split('\n')
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]
+    const lineNum = i + 1
+    for (let col = 0; col < line.length; col++) {
+      const code = line.charCodeAt(col)
+      if (code === 0x09) {
+        // 行首 TAB（整行前导缩进，Go/YAML 代码块）合法
+        const isLeadingTab = /^\t+$/.test(line.slice(0, col + 1))
+        if (isLeadingTab) continue
+        throw new Error(
+          `内容校验失败 ${filePath}:${lineNum}:${col + 1}：发现行中 TAB 控制字符，疑似 \\t 被解码为制表符，请恢复为 \\t 转义。`,
+        )
+      }
+      if (code <= 0x1f || code === 0x7f) {
+        throw new Error(
+          `内容校验失败 ${filePath}:${lineNum}:${col + 1}：发现 U+${code.toString(16).padStart(4, '0').toUpperCase()} 控制字符，疑似 LaTeX 转义（\\a/\\f/\\r 等）被解码残骸，请恢复原始反斜杠转义。`,
+        )
+      }
+    }
+  }
+}
+
 function compareEntries<T extends CollectionType>(
   a: CollectionEntry<T>,
   b: CollectionEntry<T>,
@@ -255,6 +286,7 @@ function parseEntry<T extends CollectionType>(
   }
   const { data, content } = parsed
   assertMarkdownFences(filePath, content)
+  assertNoMangledEscapes(filePath, content)
   const schema = collectionSchemas[type]
   const result = schema.safeParse(data)
   if (!result.success) {
@@ -608,6 +640,7 @@ export function getSkillPackage(slug: string, options?: GetOptions): SkillPackag
   }
   const { data, content } = matter(fs.readFileSync(skillFile, 'utf8'))
   assertMarkdownFences(skillFile, content)
+  assertNoMangledEscapes(skillFile, content)
   const result = skillSchema.safeParse(data)
   if (!result.success) {
     const issues = result.error.issues
@@ -911,6 +944,7 @@ export function getSystemPackage(slug: string, options?: GetOptions): SystemPack
   }
   const { data, content } = matter(fs.readFileSync(systemFile, 'utf8'))
   assertMarkdownFences(systemFile, content)
+  assertNoMangledEscapes(systemFile, content)
   const result = systemSchema.safeParse(data)
   if (!result.success) {
     const issues = result.error.issues
