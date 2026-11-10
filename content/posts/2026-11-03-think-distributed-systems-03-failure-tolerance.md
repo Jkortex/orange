@@ -88,7 +88,7 @@ tags:
 *图 3.4：进程作为步骤序列（A process as a sequence of steps）*
 
 如图 3.4 所示，编排器执行的业务进程本质上是一串离散的动作序列：
-$$	ext{Step } 1 	o 	ext{Step } 2 	o 	ext{Step } 3$$
+$$\text{Step } 1 \to \text{Step } 2 \to \text{Step } 3$$
 
 ![图 3.5：中间崩溃导致的部分执行不一致状态](/media/posts/think-distributed-systems/fig-p066-3-5.png)
 *图 3.5：部分执行失败（Partial execution failure）*

@@ -244,19 +244,19 @@ Like sweet society, True honest kindness.
 
 回顾连续贝叶斯定理：
 
-$$P(A|	ext{evidence}) = rac{P(A) 	imes P(	ext{evidence}|A)}{P(	ext{evidence})}$$
+$$P(A|\text{evidence}) = \frac{P(A) \times P(\text{evidence}|A)}{P(\text{evidence})}$$
 
 - $P(A)$ 是参数的**连续先验密度函数** `prior.Weight(a)`。
-- $P(	ext{evidence}|A)$ 是**似然函数** `likelihood(a).Weight(evidence)`。
-- 分母 $P(	ext{evidence})$ 是一个归一化常量积分 $\int P(A) P(	ext{evidence}|A) \, dA$。
+- $P(\text{evidence}|A)$ 是**似然函数** `likelihood(a).Weight(evidence)`。
+- 分母 $P(\text{evidence})$ 是一个归一化常量积分 $\int P(A) P(\text{evidence}|A) \, dA$。
 
-**最令人生畏的计算瓶颈就在于分母 $P(	ext{evidence})$**：在复杂的现实模型中，对高维或不可积的联合函数求解全域积分在解析上根本不可行！
+**最令人生畏的计算瓶颈就在于分母 $P(\text{evidence})$**：在复杂的现实模型中，对高维或不可积的联合函数求解全域积分在解析上根本不可行！
 
-然而，一个惊人的数学契机拯救了我们：**对于固定的观测证据而言，分母 $P(	ext{evidence})$ 只是一个恒定的数值标量！**
+然而，一个惊人的数学契机拯救了我们：**对于固定的观测证据而言，分母 $P(\text{evidence})$ 只是一个恒定的数值标量！**
 
 回顾第 15 章：如果一个采样算法能够直接在**非归一化概率密度函数（Non-normalized PDF）** 上运行，那么我们根本不需要知道这个分母常数到底是多少！后验的相对概率密度完全可以简写为：
 
-$$	ext{PosteriorPDF}(a) = 	ext{prior.Weight}(a) 	imes 	ext{likelihood}(a).	ext{Weight}(	ext{evidence})$$
+$$\text{PosteriorPDF}(a) = \text{prior.Weight}(a) \times \text{likelihood}(a).\text{Weight}(\text{evidence})$$
 
 **代码清单 16.5 连续后验函数骨架**
 
@@ -292,15 +292,15 @@ static class Extensions
 1. **当前状态**：设当前已处于状态点 $x$。
 2. **产生提议（Proposal）**：以当前状态 $x$ 为对称中心，借助一个易采样的建议分布（通常是以 $x$ 为均值、$\sigma$ 为标准差的高斯分布）抽取一个候选提议点 $x'$。
 3. **计算接受率（Acceptance Ratio）**：计算提议点与当前点在目标非归一化 PDF 上的密度比值：
-   $$lpha = rac{P(x')}{P(x)}$$
+   $$\alpha = \frac{P(x')}{P(x)}$$
 4. **随机接受裁决（Metropolis 准则）**：
-   - 若 $P(x') \ge P(x)$（$lpha \ge 1$），提议点处于概率更高的“山峰”区域，**无条件绝对接受**：将新状态更新为 $x'$！
-   - 若 $P(x') < P(x)$（$lpha < 1$），提议点落入概率较低的区域，**以概率 $lpha$ 接受它；以 $1-lpha$ 的概率拒绝它**！
+   - 若 $P(x') \ge P(x)$（$\alpha \ge 1$），提议点处于概率更高的“山峰”区域，**无条件绝对接受**：将新状态更新为 $x'$！
+   - 若 $P(x') < P(x)$（$\alpha < 1$），提议点落入概率较低的区域，**以概率 $\alpha$ 接受它；以 $1-\alpha$ 的概率拒绝它**！
    - 若被拒绝，则**保持当前状态 $x$ 不变，再次输出 $x$**！
 5. 输出当前状态值作为本次采样的样本。
 
 > **核心精妙之处**：
-> - 算法在计算接受率时只涉及两点概率的比值 $rac{P(x')}{P(x)}$。原本难以求积的归一化分母常数在分子分母中被**精确抵消掉了**！
+> - 算法在计算接受率时只涉及两点概率的比值 $\frac{P(x')}{P(x)}$。原本难以求积的归一化分母常数在分子分母中被**精确抵消掉了**！
 > - 与第 15 章拒绝采样中死循环等待直到投中不同，Metropolis 算法若拒绝了候选点，只需**复用当前点作为输出**，每一步迭代的耗时都是**绝对严格的常数 $O(1)$**！
 
 首先实现一个根据给定概率判定正反面的硬币分布：
@@ -408,7 +408,7 @@ public static class Extensions
 
 ### 实战：估计硬币的不公正度（连续参数推断）
 
-假设某铸币厂制造的硬币并不均匀，我们希望推断某枚硬币正面朝上的真实真实概率 $	heta \in [0.0, 1.0]$。
+假设某铸币厂制造的硬币并不均匀，我们希望推断某枚硬币正面朝上的真实真实概率 $\theta \in [0.0, 1.0]$。
 
 1. **先验信念**：在未抛掷前，我们认为硬币大概率是公平的（中心在 0.5），但存在偏差可能。我们使用第 15 章构建的**截断正态分布**来表达这一先验：
 
@@ -417,7 +417,7 @@ var prior = Normal.Distribution(0.5, 0.2).Clamp(0.0, 1.0);
 ```
 
 2. **似然模型**：将硬币投掷 10 次，记录正面出现的次数。这服从**二项分布（Binomial Distribution）**：
-   $$P(k \mid 	heta) = inom{n}{k} 	heta^k (1-	heta)^{n-k}$$
+   $$P(k \mid \theta) = \binom{n}{k} \theta^k (1-\theta)^{n-k}$$
 
 **代码清单 16.9 二项似然分布**
 

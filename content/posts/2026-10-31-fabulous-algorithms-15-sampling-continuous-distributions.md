@@ -156,7 +156,7 @@ Console.WriteLine(ContinuousUniform.Standard.Histogram(0.0, 1.0));
 
 正态分布由两个核心参数决定：**均值（Mean，$\mu$）** 标志分布的中心对称轴；**标准差（Standard Deviation，$\sigma$）** 衡量离散离散程度。其非归一化的标准正态 PDF 为：
 
-$$P(x) = \exp\left(-rac{x^2}{2}ight)$$
+$$P(x) = \exp\left(-\frac{x^2}{2}\right)$$
 
 正态分布的尾部衰减极其剧烈，距离均值超过 4 个标准差之外的极端样本在统计学上微乎其微。
 
@@ -245,7 +245,7 @@ Box-Muller 算法虽然精妙，但它仅适用于正态分布。若面对一个
    $$F(x) = \int_{-\infty}^{x} P(t) \, dt$$
    CDF $F(x)$ 严格单调不减，左端趋近于 0.0，右端趋近于 1.0。它输出的是“样本小于等于 $x$ 的累积概率”。
 2. **分位数函数（Quantile Function）**：CDF 的反函数，记作 $Q(p) = F^{-1}(p)$。CDF 接收实数返回概率；**分位数函数则接收概率 $p \in [0, 1]$，返回对应的实数分位点 $x$**。
-3. **逆变换黄金法则**：从标准连续均匀分布中抽取一个随机概率值 $p \sim 	ext{Uniform}(0, 1)$，代入分位数函数计算 $x = Q(p)$。**得到的 $x$ 严格服从以 $P$ 为密度的目标连续分布！**
+3. **逆变换黄金法则**：从标准连续均匀分布中抽取一个随机概率值 $p \sim \text{Uniform}(0, 1)$，代入分位数函数计算 $x = Q(p)$。**得到的 $x$ 严格服从以 $P$ 为密度的目标连续分布！**
 
 **代码清单 15.4 通用逆变换采样包装器**
 
@@ -269,9 +269,9 @@ public class FromQuantile : IContinuousDistribution
 以物理学与重尾金融建模中极其关键的**柯西分布（Cauchy Distribution）** 为例：其形态类似钟形曲线，但具有远比正态分布更宽广肥厚的尾部（Fat Tails）。
 
 其归一化 PDF、积分得到的 CDF 与反函数分位数函数推导如下：
-- $	ext{PDF}(x) = rac{1}{\pi (1 + x^2)}$
-- $	ext{CDF}(x) = rac{rctan(x)}{\pi} + 0.5$
-- **$	ext{Quantile}(p) = 	an\left(\pi (p - 0.5)ight)$**
+- $\text{PDF}(x) = \frac{1}{\pi (1 + x^2)}$
+- $\text{CDF}(x) = \frac{\arctan(x)}{\pi} + 0.5$
+- **$\text{Quantile}(p) = \tan\left(\pi (p - 0.5)\right)$**
 
 **代码清单 15.5 仅用数行代码实现的标准柯西分布**
 
@@ -297,12 +297,12 @@ public sealed class Cauchy : FromQuantile
 只要能够解析求出 CDF 的反函数（分位数函数），逆变换采样就是最完美的通用方案。然而，在面对复杂的实际工程模型时，绝大多数 PDF 的微积分原函数根本无法用初等解析式表达。我们常常只能数值计算一个非归一化的 $P(x)$。
 
 此时，**连续拒绝采样法（Rejection Sampling）** 登场。其运行前提只需要三项条件：
-1. **目标 PDF 函数**：能够计算任意 $x$ 处的非归一化权重 $P_{	ext{target}}(x)$。
+1. **目标 PDF 函数**：能够计算任意 $x$ 处的非归一化权重 $P_{\text{target}}(x)$。
 2. **易于采样的辅助分布（Helper/Proposal Distribution）**：其支持集包含目标分布的支持集（例如标准正态分布）。
 3. **包络缩放因子（Scale Factor，$M$）**：一个常数标量，确保缩放后的辅助分布在任何位置都**严格盖过**目标分布：
-   $$M 	imes P_{	ext{helper}}(x) \ge P_{	ext{target}}(x), \quad orall x$$
+   $$M \times P_{\text{helper}}(x) \ge P_{\text{target}}(x), \quad \forall x$$
 
-几何直觉：我们向缩放后的辅助分布曲线下方的几何区域内均匀投掷飞镖（横坐标由辅助分布生成，纵坐标在 $[0, M 	imes P_{	ext{helper}}(x)]$ 间均匀抽取）。**若飞镖落在目标曲线下方，接受该点；若落在两曲线之间的留白空白区域，果断拒绝并重新投掷！**
+几何直觉：我们向缩放后的辅助分布曲线下方的几何区域内均匀投掷飞镖（横坐标由辅助分布生成，纵坐标在 $[0, M \times P_{\text{helper}}(x)]$ 间均匀抽取）。**若飞镖落在目标曲线下方，接受该点；若落在两曲线之间的留白空白区域，果断拒绝并重新投掷！**
 
 **代码清单 15.6 连续拒绝采样器实现**
 

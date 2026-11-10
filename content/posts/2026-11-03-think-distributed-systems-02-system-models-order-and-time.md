@@ -151,18 +151,18 @@ tags:
 
 ### 2.2.1 happened-before 关系
 
-Leslie Lamport 在 1978 年划时代的论文《Time, Clocks, and the Ordering of Events in a Distributed System》中提出了著名的 **happened-before（因果先后）关系**，记作 $	o$。
+Leslie Lamport 在 1978 年划时代的论文《Time, Clocks, and the Ordering of Events in a Distributed System》中提出了著名的 **happened-before（因果先后）关系**，记作 $\to$。
 
 `happened-before` 是一个**偏序（partial order）**关系，由三条基本公理定义：
 
-1. **同组件内的程序顺序**：如果事件 $a$ 与 $b$ 发生于同一个组件内，且 $a$ 在 $b$ 之前发生，则 $a 	o b$；
-2. **跨组件的消息因果**：如果事件 $a$ 是某个消息的发送，事件 $b$ 是该消息的接收，则 $a 	o b$；
-3. **传递性**：如果 $a 	o b$ 且 $b 	o c$，则 $a 	o c$。
+1. **同组件内的程序顺序**：如果事件 $a$ 与 $b$ 发生于同一个组件内，且 $a$ 在 $b$ 之前发生，则 $a \to b$；
+2. **跨组件的消息因果**：如果事件 $a$ 是某个消息的发送，事件 $b$ 是该消息的接收，则 $a \to b$；
+3. **传递性**：如果 $a \to b$ 且 $b \to c$，则 $a \to c$。
 
 ![图 2.13：单组件内部事件的 happened-before 关系](/media/posts/think-distributed-systems/fig-p053-2-13.png)
 *图 2.13：组件内部 happened-before（Happened-before relationship, intracomponent）*
 
-图 2.13 说明了公理 1：单组件内严格按指令流水线先后推进，$e_1 	o e_2$。
+图 2.13 说明了公理 1：单组件内严格按指令流水线先后推进，$e_1 \to e_2$。
 
 ![图 2.14：跨组件消息传递的 happened-before 关系](/media/posts/think-distributed-systems/fig-p053-2-14.png)
 *图 2.14：跨组件消息传递因果（Happened-before relationship, intercomponent）*
@@ -172,17 +172,15 @@ Leslie Lamport 在 1978 年划时代的论文《Time, Clocks, and the Ordering o
 ![图 2.15：happened-before 关系的传递性](/media/posts/think-distributed-systems/fig-p054-2-15.png)
 *图 2.15：因果传递性（Happened-before, transitively）*
 
-图 2.15 说明了公理 3：通过网络消息在多个节点间的接力，因果关系 $a 	o b 	o c 	o d$ 沿着时空锥体不断延伸。
+图 2.15 说明了公理 3：通过网络消息在多个节点间的接力，因果关系 $a \to b \to c \to d$ 沿着时空锥体不断延伸。
 
-如果两个事件 $x$ 与 $y$ 之间既没有 $x 	o y$，也没有 $y 	o x$，我们就称它们是**并发的（concurrent）**，记作 $x \parallel y$。**并发意味着不存在因果依赖，两者谁先谁后在物理上无法也无需分辨。**
+如果两个事件 $x$ 与 $y$ 之间既没有 $x \to y$，也没有 $y \to x$，我们就称它们是**并发的（concurrent）**，记作 $x \parallel y$。**并发意味着不存在因果依赖，两者谁先谁后在物理上无法也无需分辨。**
 
 :::en
-> **Original**: The relation "$	o$" on the set of events of a system is the smallest relation satisfying the following three conditions: (1) If a and b are events in the same process, and a comes before b, then $a 	o b$. (2) If a is the sending of a message by one process and b is its receipt by another process, then $a 	o b$. (3) If $a 	o b$ and $b 	o c$ then $a 	o c$. Two distinct events a and b are said to be concurrent if $a 
-ot	o b$ and $b 
-ot	o a$.
+> **Original**: The relation "$\to$" on the set of events of a system is the smallest relation satisfying the following three conditions: (1) If a and b are events in the same process, and a comes before b, then $a \to b$. (2) If a is the sending of a message by one process and b is its receipt by another process, then $a \to b$. (3) If $a \to b$ and $b \to c$ then $a \to c$. Two distinct events a and b are said to be concurrent if $a \not\to b$ and $b \not\to a$.
 
 **📌 核心术语与语境解析**：
-- **Happened-before ($	o$)**：*因果先后*。刻画分布式事件潜在因果关联的偏序关系。
+- **Happened-before ($\to$)**：*因果先后*。刻画分布式事件潜在因果关联的偏序关系。
 - **Concurrent ($\parallel$)**：*并发*。互不具备因果因果依赖的事件关系，其相对物理顺序不影响系统因果正确性。
 :::
 
@@ -219,10 +217,10 @@ ot	o a$.
 2. 进程每发生一次内部事件或发送事件，计数器递增：$L := L + 1$；
 3. 发送消息时，将当前时间戳 $L$ 附着在消息包内；
 4. 接收消息时，接收方将自身时钟更新为自身当前时钟与消息时间戳的最大值加 1：
-   $$L_{	ext{recv}} := \max(L_{	ext{local}}, L_{	ext{msg}}) + 1$$
+   $$L_{\text{recv}} := \max(L_{\text{local}}, L_{\text{msg}}) + 1$$
 
 通过这套机制，Lamport 证明了**时钟条件（Clock Condition）**：
-$$a 	o b \implies L(a) < L(b)$$
+$$a \to b \implies L(a) < L(b)$$
 即：如果事件 $a$ 因果先行于事件 $b$，则 $a$ 的逻辑时钟一定严格小于 $b$ 的逻辑时钟。
 
 :::en

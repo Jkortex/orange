@@ -362,16 +362,16 @@ $$[p_1, p_2, q_1, q_2], \quad [p_1, q_1, p_2, q_2], \quad [q_1, p_1, q_2, p_2], 
 *图 1.20：并发交替执行与串行组合的等价性判定（(P | Q) interleavings vs sequential composition）*
 
 图 1.20 揭示了并发正确性的终极判定法：**可串行化（Serializability）**。
-并发交替执行 $(P \mid Q)$ 是正确的，当且仅当对于每一种可能的调度交错，其最终执行结果都在语义上等价于某种纯顺序执行：要么等价于 $P$ 先执行完、再执行 $Q$（即 $P ullet Q$）；要么等价于 $Q$ 先执行完、再执行 $P$（即 $Q ullet P$）。
+并发交替执行 $(P \mid Q)$ 是正确的，当且仅当对于每一种可能的调度交错，其最终执行结果都在语义上等价于某种纯顺序执行：要么等价于 $P$ 先执行完、再执行 $Q$（即 $P \bullet Q$）；要么等价于 $Q$ 先执行完、再执行 $P$（即 $Q \bullet P$）。
 
-如果某一种交织产生了一个既不符合 $P ullet Q$ 也不符合 $Q ullet P$ 的中间混乱状态，那么系统就存在竞态条件缺陷（Race Condition）。
+如果某一种交织产生了一个既不符合 $P \bullet Q$ 也不符合 $Q \bullet P$ 的中间混乱状态，那么系统就存在竞态条件缺陷（Race Condition）。
 
 :::en
 > **Original**: Reasoning about race conditions requires us to think above the code. We must represent the system as a state machine and explore the behavior space. The concurrent composition of P and Q (P | Q) is correct if, for every possible interleaving, the result of the execution is equivalent to either (P • Q) or (Q • P). When we find the right mental model, we are able to reason about the systems we create with unparalleled clarity.
 
 **📌 核心术语与语境解析**：
 - **Concurrent composition**：*并发组合 $(P \mid Q)$*。两个过程非阻塞并发运行，其原子步骤任意交错。
-- **Sequential composition**：*顺序组合 $(P ullet Q)$*。一个过程完全执行完毕后，另一个过程才启动执行。
+- **Sequential composition**：*顺序组合 $(P \bullet Q)$*。一个过程完全执行完毕后，另一个过程才启动执行。
 :::
 
 ## 本章小结

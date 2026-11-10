@@ -146,7 +146,7 @@ IC<Giraffe> icg = ica; // 完全合法！
 现在观察在类型范畴中发生了什么戏剧性的变化：
 - 在原始类型层面上，态射的方向是 $\text{Giraffe} \to \text{Animal}$（长颈鹿是动物）；
 - 然而在比较器层面上，赋值兼容性态射的方向赫然变成了：
-  $$\text{IC}<\text{Animal}> \to \text{IC}<\text{Giraffe}>！$$
+  $$\text{IC}<\text{Animal}> \to \text{IC}<\text{Giraffe}>$$！
 
 **箭头的方向被彻底颠倒反转了！**
 

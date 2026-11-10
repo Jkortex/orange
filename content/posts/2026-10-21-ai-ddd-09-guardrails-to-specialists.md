@@ -49,14 +49,10 @@ flowchart TD
 
 | 专家智能体 | 权威输入 | 单项转换任务 | 允许产出的候选类别 | 标志性绝对禁令 (Characteristic Prohibition) |
 | :--- | :--- | :--- | :--- | :--- |
-| **EventStormer** | 原始证据（访谈材料、观察记录） | 原始证据 $
-ightarrow$ 候选事实 | `fact` (过去时), `trigger` (诱因), `participant` (参与者) | **不得擅自裁定模棱两可的业务策略**；不得将预期作为已发生事实。 |
-| **Storyteller** | 已采纳事实（`accepted-facts.md`） | 已采纳事实 $
-ightarrow$ 具体业务情境 | `scenario` (主场景), `variation` (变体情境) | **证据止步之处故事必须戛然而止**；严禁引入未经证实的假设结局。 |
-| **Command & Event Writer** | 已采纳场景（`accepted-scenarios.md`） | 已采纳场景 $
-ightarrow$ 候选系统行为 | `command` (意图指令), `event` (既成事实), `rule` (约束) | **严禁捏造“图省事的顺手命令”**；口头习惯与未定规程绝不可升格为 rule。 |
-| **Context Mapper** | 完整已采纳链（`accepted-behavior.md` 等） | 已采纳行为 $
-ightarrow$ 职责边界与关系 | `boundary` (职责边界), `relationship` (交互关系) | **严禁绘制缺乏证据支撑的连接线**；严禁以物理房间或代码模块命名边界。 |
+| **EventStormer** | 原始证据（访谈材料、观察记录） | 原始证据 $\rightarrow$ 候选事实 | `fact` (过去时), `trigger` (诱因), `participant` (参与者) | **不得擅自裁定模棱两可的业务策略**；不得将预期作为已发生事实。 |
+| **Storyteller** | 已采纳事实（`accepted-facts.md`） | 已采纳事实 $\rightarrow$ 具体业务情境 | `scenario` (主场景), `variation` (变体情境) | **证据止步之处故事必须戛然而止**；严禁引入未经证实的假设结局。 |
+| **Command & Event Writer** | 已采纳场景（`accepted-scenarios.md`） | 已采纳场景 $\rightarrow$ 候选系统行为 | `command` (意图指令), `event` (既成事实), `rule` (约束) | **严禁捏造“图省事的顺手命令”**；口头习惯与未定规程绝不可升格为 rule。 |
+| **Context Mapper** | 完整已采纳链（`accepted-behavior.md` 等） | 已采纳行为 $\rightarrow$ 职责边界与关系 | `boundary` (职责边界), `relationship` (交互关系) | **严禁绘制缺乏证据支撑的连接线**；严禁以物理房间或代码模块命名边界。 |
 
 ### 3.2 跨阶段通用交接 Schema 规范
 
