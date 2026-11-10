@@ -70,6 +70,22 @@ describe('MarkdownRenderer 正常渲染', () => {
     expect(html).toContain('Original Text Here')
   })
 
+  it('remark-directive 自定义块映射为词汇解析折叠块（:::vocab）', async () => {
+    const html = await renderToHtml(':::vocab\n- **Fan-out** [ˈfæn aʊt]：*扇出/请求放大*。\n:::')
+
+    expect(html).toContain('data-callout="vocab"')
+    expect(html).toContain('词汇解析')
+    expect(html).toContain('Fan-out')
+  })
+
+  it('remark-directive 自定义块映射为语法解析折叠块（:::grammar）', async () => {
+    const html = await renderToHtml(':::grammar\n- 主句 + 宾语从句。\n:::')
+
+    expect(html).toContain('data-callout="grammar"')
+    expect(html).toContain('语法解析')
+    expect(html).toContain('宾语从句')
+  })
+
   it('支持行内数学公式渲染（如 $\\rightarrow$、$O(\\log N)$）', async () => {
     const html = await renderToHtml('测试公式：$\\rightarrow$ 与 $O(\\log N)$')
 
@@ -78,6 +94,13 @@ describe('MarkdownRenderer 正常渲染', () => {
     expect(html).not.toContain('$O(\\log N)$')
     // 应当包含 katex 生成的 html 结构
     expect(html).toContain('katex')
+  })
+
+  it('中文落入数学模式时页面渲染直接失败（guard 拦在 rehype-katex 之前，杜绝静默乱码）', async () => {
+    await expect(renderToHtml('价格是 $1 +，$ 元')).rejects.toThrow()
+    // \text{} 包裹的中文是合法文本模式，仍应正常渲染
+    const ok = await renderToHtml('$\\text{中文}$')
+    expect(ok).toContain('katex')
   })
 
   it('支持块级数学公式渲染（$$...$$）', async () => {

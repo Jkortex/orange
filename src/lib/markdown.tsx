@@ -15,6 +15,7 @@ import { remarkVideo } from '@/lib/remark-video'
 import { remarkSystemFlow } from '@/lib/remark-system-flow'
 import { remarkDirectiveFallback } from '@/lib/remark-directive-fallback'
 import { rehypeKeepCssVars } from '@/lib/rehype-css-vars'
+import { rehypeKatexGuard } from '@/lib/rehype-katex-guard'
 import { rehypeHeadingIds } from '@/lib/rehype-heading-ids'
 import { SHIKI_THEMES } from '@/lib/highlight'
 import { cn } from '@/lib/utils'
@@ -26,6 +27,7 @@ import { SystemFlow, type SystemFlowProps } from '@/components/reading/system-fl
 import { MediaZoom } from '@/components/reading/media-zoom'
 import { HeadingWithAnchor } from '@/components/reading/heading-anchor'
 import { EnDisclosure } from '@/components/reading/en-disclosure'
+import { ReadingAid } from '@/components/reading/reading-aid'
 
 /*
  * Markdown 渲染管线（AGENTS.md 内容与渲染纪律）：
@@ -91,6 +93,12 @@ const components = {
   ),
   en: ({ node: _node, children, ...rest }: ComponentProps<'details'> & { node?: unknown }) => (
     <EnDisclosure {...rest}>{children}</EnDisclosure>
+  ),
+  vocab: ({ node: _node, ...rest }: ComponentProps<'details'> & { node?: unknown }) => (
+    <ReadingAid kind="vocab" {...rest} />
+  ),
+  grammar: ({ node: _node, ...rest }: ComponentProps<'details'> & { node?: unknown }) => (
+    <ReadingAid kind="grammar" {...rest} />
   ),
   /*
    * 宽表套一层横向滚动容器：表格自身是 overflow: hidden（为圆角），而 body 的
@@ -185,6 +193,8 @@ export async function MarkdownRenderer({ children }: { children: string }) {
         ]}
         rehypePlugins={[
           [rehypePrettyCode, rehypePrettyCodeOptions],
+          // unicodeTextInMathMode 在 guard 阶段已 fail-fast；此处保持默认 warn
+          rehypeKatexGuard,
           rehypeKatex,
           rehypeKeepCssVars,
           rehypeHeadingIds,
