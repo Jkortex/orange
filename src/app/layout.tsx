@@ -17,6 +17,7 @@ import { getCollection, isColumnEntry } from '@/lib/content'
 import { BrandMark } from '@/components/chrome/brand-mark'
 import 'katex/dist/katex.min.css'
 import './globals.css'
+import '@xyflow/react/dist/style.css'
 
 export const metadata: Metadata = {
   title: { default: 'Orange', template: '%s · Orange' },
