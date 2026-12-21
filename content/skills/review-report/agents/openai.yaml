@@ -1,0 +1,3 @@
+interface:
+  short_description: "Assemble verdict, evidence, and human escalation"
+  default_prompt: "Use $review-report to produce the final review report and verdict."

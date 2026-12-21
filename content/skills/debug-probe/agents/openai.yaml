@@ -1,0 +1,3 @@
+interface:
+  short_description: "Find a starting point without reading everything"
+  default_prompt: "Use $debug-probe to find an entry point for this bug."

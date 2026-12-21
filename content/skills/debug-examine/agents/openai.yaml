@@ -1,0 +1,3 @@
+interface:
+  short_description: "Trace from an entry point to the root cause with evidence"
+  default_prompt: "Use $debug-examine to trace this bug to its root cause."

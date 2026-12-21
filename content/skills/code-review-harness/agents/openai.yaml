@@ -1,0 +1,3 @@
+interface:
+  short_description: "Evidence-gated code review for PRs and local commit ranges"
+  default_prompt: "Use $code-review-harness to review this pull request or commit range end to end."

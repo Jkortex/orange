@@ -1,0 +1,3 @@
+interface:
+  short_description: "Triage, assign, verify, and learn from team bugs"
+  default_prompt: "Use $debug-triage to write a bug report and set up verification."

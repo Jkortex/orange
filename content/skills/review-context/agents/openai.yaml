@@ -1,0 +1,3 @@
+interface:
+  short_description: "Reconstruct review intent, range, risk, and plan"
+  default_prompt: "Use $review-context to understand this PR or commit range before reviewing it."

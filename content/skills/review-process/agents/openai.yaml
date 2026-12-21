@@ -1,0 +1,3 @@
+interface:
+  short_description: "Design and audit the team code review process"
+  default_prompt: "Use $review-process to audit our code review workflow and team review agreement."

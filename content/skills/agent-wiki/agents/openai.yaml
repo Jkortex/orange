@@ -1,0 +1,4 @@
+interface:
+  display_name: "仓库 Wiki 维护"
+  short_description: "初始化、增量更新并校验仓库级 wiki 知识库"
+  default_prompt: "用 $agent-wiki 初始化或更新仓库 wiki，并运行 status 和 validate 校验。"

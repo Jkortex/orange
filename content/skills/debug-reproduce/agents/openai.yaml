@@ -1,0 +1,3 @@
+interface:
+  short_description: "Build a reliable reproduction check and shorten the feedback loop"
+  default_prompt: "Use $debug-reproduce to build a stable reproduction for this bug."

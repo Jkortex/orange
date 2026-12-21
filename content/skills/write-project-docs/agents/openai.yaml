@@ -1,0 +1,4 @@
+interface:
+  display_name: "项目需求与技术方案写作"
+  short_description: "编写、修订、评审并校验需求文档与技术方案"
+  default_prompt: "用 $write-project-docs 编写或修订需求文档/技术方案，并运行 doc_check.py 校验完整性、补齐追踪矩阵。"

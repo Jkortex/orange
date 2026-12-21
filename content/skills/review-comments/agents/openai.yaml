@@ -1,0 +1,3 @@
+interface:
+  short_description: "Write objective, specific, outcome-focused comments"
+  default_prompt: "Use $review-comments to turn these findings into constructive comments."

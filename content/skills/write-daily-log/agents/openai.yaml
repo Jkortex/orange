@@ -1,0 +1,4 @@
+interface:
+  display_name: "每日工作日志"
+  short_description: "汇总当天 git 提交与工作记录，生成每日工作日志"
+  default_prompt: "Use $write-daily-log 根据今天的 git 提交和工作记录生成每日工作日志，并校验。"

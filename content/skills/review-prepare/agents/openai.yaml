@@ -1,0 +1,3 @@
+interface:
+  short_description: "Self-review and prepare a PR before requesting review"
+  default_prompt: "Use $review-prepare to make this PR small, clear, and ready for review."

@@ -1,0 +1,3 @@
+interface:
+  short_description: "Choose, apply, and verify a fix with rollback checks"
+  default_prompt: "Use $debug-fix to choose and verify the fix for this root cause."

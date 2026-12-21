@@ -1,0 +1,3 @@
+interface:
+  short_description: "End-to-end debugging workflow with gates and verification"
+  default_prompt: "Use $debugging-harness to reproduce, locate, and verify the fix for this bug."

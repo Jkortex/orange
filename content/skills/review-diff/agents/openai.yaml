@@ -1,0 +1,3 @@
+interface:
+  short_description: "Find evidence-backed blocking and non-blocking issues"
+  default_prompt: "Use $review-diff to review this diff by risk area."

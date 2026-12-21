@@ -1,0 +1,3 @@
+interface:
+  short_description: "Guide the user through finished code in nvim, stop by stop"
+  default_prompt: "Use $code-walkthrough to walk me through the feature we just finished, jumping nvim to each key location."
