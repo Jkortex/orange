@@ -100,6 +100,17 @@ describe('remarkCallouts 容器指令映射', () => {
     expect(note.data).toEqual({ hName: 'note' })
   })
 
+  it('登记过的 :::vocab / :::grammar 标记 hName，交由 components 渲染', () => {
+    for (const name of ['vocab', 'grammar']) {
+      const node: DirectiveNode = { type: 'containerDirective', name, children: [] }
+      const tree = { type: 'root', children: [node] } as unknown as MdastRoot
+
+      remarkCallouts()(tree)
+
+      expect(node.data).toEqual({ hName: name })
+    }
+  })
+
   it('未登记的容器指令不标记，留给 fallback 还原为文本', () => {
     const unknown: DirectiveNode = { type: 'containerDirective', name: 'unknown', children: [] }
     const tree = { type: 'root', children: [unknown] } as unknown as MdastRoot
