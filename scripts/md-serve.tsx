@@ -153,17 +153,109 @@ function extractTitle(markdown: string, fallback: string): string {
   return fallback
 }
 
+/* ---------- 主题（与 orange 对齐：theme-name / theme-mode / content-font-size 同名键） ---------- */
+const THEME_INIT = `(function(){try{var t=localStorage.getItem('theme-name');if(t)document.documentElement.dataset.theme=t;var m=localStorage.getItem('theme-mode')||localStorage.getItem('omd-theme-mode');var d=m?m==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;if(d)document.documentElement.classList.add('dark');document.documentElement.style.colorScheme=d?'dark':'light';var f=localStorage.getItem('content-font-size');if(f)document.documentElement.dataset.fontSize=f}catch(e){}})()`
+
+const CHROME_CSS = `
+.omd-chrome{display:flex;align-items:center;gap:8px;flex:none}
+.omd-select{position:relative}
+.omd-select-trigger{display:flex;align-items:center;gap:6px;border:1px solid var(--border-subtle,var(--border));background:var(--surface,var(--card));color:var(--muted-foreground);border-radius:9999px;padding:5px 12px;font-size:12.5px;font-weight:500;cursor:pointer;transition:border-color .15s,color .15s}
+.omd-select-trigger:hover{border-color:color-mix(in oklab,var(--primary) 35%,transparent);color:var(--foreground)}
+.omd-theme-label{display:none}
+:root[data-theme='default'] .omd-theme-label[data-theme-label='default'],
+:root[data-theme='catppuccin'] .omd-theme-label[data-theme-label='catppuccin']{display:inline}
+.omd-select-panel{position:absolute;right:0;top:calc(100% + 6px);min-width:9.5rem;padding:4px;list-style:none;margin:0;background:var(--popover,var(--surface,var(--card)));color:var(--popover-foreground,var(--foreground));border:1px solid var(--border-subtle,var(--border));border-radius:10px;box-shadow:var(--elevation-pop,0 4px 12px oklch(0 0 0 / 0.2));z-index:50}
+.omd-select-panel[hidden]{display:none}
+.omd-option{display:flex;align-items:center;gap:8px;width:100%;padding:6px 8px;border:0;background:none;color:inherit;font:inherit;font-size:13px;text-align:left;border-radius:6px;cursor:pointer}
+.omd-option:hover,.omd-option:focus-visible{background:var(--accent);outline:none}
+.omd-option .omd-check{visibility:hidden;flex:none}
+.omd-option[aria-selected='true'] .omd-check{visibility:visible;color:var(--primary)}
+.omd-mode-toggle{display:flex;align-items:center;justify-content:center;width:32px;height:32px;border:1px solid var(--border-subtle,var(--border));background:var(--surface,var(--card));color:var(--muted-foreground);border-radius:9999px;cursor:pointer;transition:border-color .15s,color .15s}
+.omd-mode-toggle:hover{border-color:color-mix(in oklab,var(--primary) 35%,transparent);color:var(--foreground)}
+.omd-mode-toggle .omd-sun{display:none}
+:root.dark .omd-mode-toggle .omd-sun{display:inline}
+:root.dark .omd-mode-toggle .omd-moon{display:none}
+`
+
+const SVG_ATTRS = `viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"`
+const SVG_CHEVRON = `<svg width="14" height="14" ${SVG_ATTRS}><path d="m6 9 6 6 6-6"/></svg>`
+const SVG_CHECK = `<svg class="omd-check" width="14" height="14" ${SVG_ATTRS}><path d="M20 6 9 17l-5-5"/></svg>`
+const SVG_MOON = `<svg class="omd-moon" width="16" height="16" ${SVG_ATTRS}><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`
+const SVG_SUN = `<svg class="omd-sun" width="16" height="16" ${SVG_ATTRS}><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>`
+
+function chromeControls(): string {
+  return `<div class="omd-chrome">
+  <div class="omd-select">
+    <button type="button" class="omd-select-trigger" id="omd-theme-trigger" aria-haspopup="listbox" aria-expanded="false" aria-label="选择主题">
+      <span class="omd-theme-label" data-theme-label="default">默认</span>
+      <span class="omd-theme-label" data-theme-label="catppuccin">Catppuccin</span>
+      ${SVG_CHEVRON}
+    </button>
+    <ul class="omd-select-panel" id="omd-theme-panel" role="listbox" aria-label="主题" hidden>
+      <li><button type="button" class="omd-option" role="option" data-value="default" aria-selected="true">${SVG_CHECK}默认</button></li>
+      <li><button type="button" class="omd-option" role="option" data-value="catppuccin" aria-selected="false">${SVG_CHECK}Catppuccin</button></li>
+    </ul>
+  </div>
+  <button type="button" class="omd-mode-toggle" id="omd-mode-toggle" aria-label="切换深浅色" aria-keyshortcuts="t" title="切换深浅色（T）">
+    ${SVG_MOON}${SVG_SUN}
+  </button>
+</div>`
+}
+
+function chromeScript(): string {
+  return `<script>(function(){
+  var root=document.documentElement;
+  var trigger=document.getElementById('omd-theme-trigger');
+  var panel=document.getElementById('omd-theme-panel');
+  var modeBtn=document.getElementById('omd-mode-toggle');
+  if(!trigger||!panel||!modeBtn)return;
+  var options=Array.prototype.slice.call(panel.querySelectorAll('.omd-option'));
+  function reduced(){return window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches}
+  function setColorScheme(){root.style.colorScheme=root.classList.contains('dark')?'dark':'light'}
+  function originOf(el){var r=el.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}}
+  function applyThemeChange(update,origin){
+    if(reduced()||typeof document.startViewTransition!=='function'){update();setColorScheme();return}
+    var o=origin||{x:window.innerWidth-1,y:1};
+    var r=Math.ceil(Math.max(Math.hypot(o.x,o.y),Math.hypot(window.innerWidth-o.x,o.y),Math.hypot(o.x,window.innerHeight-o.y),Math.hypot(window.innerWidth-o.x,window.innerHeight-o.y))+8);
+    var t=document.startViewTransition(update);
+    if(t&&t.ready){t.ready.then(function(){
+      setColorScheme();
+      root.animate({clipPath:['circle(0px at '+o.x+'px '+o.y+'px)','circle('+r+'px at '+o.x+'px '+o.y+'px)']},{duration:300,easing:'cubic-bezier(0.22, 1, 0.36, 1)',pseudoElement:'::view-transition-new(root)'});
+    },function(){})}
+  }
+  function syncThemeUI(){var t=root.dataset.theme||'default';options.forEach(function(o){o.setAttribute('aria-selected',o.dataset.value===t?'true':'false')})}
+  function syncModeUI(){modeBtn.setAttribute('aria-label',root.classList.contains('dark')?'切换到浅色':'切换到深色')}
+  function setTheme(id,origin){applyThemeChange(function(){root.dataset.theme=id;try{localStorage.setItem('theme-name',id)}catch(e){}syncThemeUI()},origin)}
+  function toggleMode(origin){var next=!root.classList.contains('dark');applyThemeChange(function(){root.classList.toggle('dark',next);try{localStorage.setItem('theme-mode',next?'dark':'light');localStorage.removeItem('omd-theme-mode')}catch(e){}syncModeUI()},origin)}
+  function openPanel(open){panel.hidden=!open;trigger.setAttribute('aria-expanded',open?'true':'false')}
+  trigger.addEventListener('click',function(){openPanel(panel.hidden)});
+  document.addEventListener('click',function(e){if(!panel.hidden&&!(e.target&&e.target.closest&&e.target.closest('.omd-select')))openPanel(false)});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')openPanel(false)});
+  options.forEach(function(o){o.addEventListener('click',function(){setTheme(o.dataset.value,originOf(trigger));openPanel(false)})});
+  modeBtn.addEventListener('click',function(){toggleMode(originOf(modeBtn))});
+  document.addEventListener('keydown',function(e){
+    var k=e.key;if(k!=='t'&&k!=='T')return;
+    if(e.ctrlKey||e.metaKey||e.altKey)return;
+    var t=e.target;
+    if(t&&t.closest&&t.closest('input,textarea,select,[contenteditable="true"]'))return;
+    if(!panel.hidden)return;
+    e.preventDefault();toggleMode(originOf(modeBtn));
+  });
+  syncThemeUI();syncModeUI();
+})()</script>`
+}
+
 function page(title: string, relPath: string, bodyHtml: string): string {
   const links = cssFiles.map((f) => `<link rel="stylesheet" href="/_next/static/chunks/${esc(f)}">`).join('\n')
   const dir = path.posix.dirname(relPath)
-  const base = dir === '.' ? '/' : `/raw/${encodeURIComponent(dir).replace(/%2F/g, '/')}/`
+  const base = dir === '.' ? '/raw/' : `/raw/${encodeURIComponent(dir).replace(/%2F/g, '/')}/`
   return `<!doctype html>
 <html lang="zh-CN" data-theme="default">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)} · omd</title>
-<script>(function(){try{var m=localStorage.getItem('omd-theme-mode');var d=m?m==='dark':matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.classList.toggle('dark',d)}catch(e){document.documentElement.classList.toggle('dark',matchMedia('(prefers-color-scheme: dark)').matches)}})()</script>
+<script>${THEME_INIT}</script>
 ${links}
 <link rel="stylesheet" href="/assets/katex.css">
 <link rel="icon" href="/favicon.svg">
@@ -173,7 +265,7 @@ ${links}
 .omd-bar a{color:var(--primary);text-decoration:none}
 .omd-bar a:hover{text-decoration:underline}
 .omd-path{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
-.omd-toggle{border:1px solid var(--border);background:var(--card);color:var(--foreground);border-radius:8px;padding:6px 10px;cursor:pointer;font-size:14px;line-height:1;flex:none}
+${CHROME_CSS}
 .omd-article{max-width:46rem;margin:0 auto;padding:24px 20px 96px}
 @media (max-width:640px){.omd-article{padding:16px 16px 96px}}
 </style>
@@ -182,12 +274,12 @@ ${links}
 <header class="omd-bar">
   <a href="/" rel="up">← 目录</a>
   <span class="omd-path" title="${esc(relPath)}">${esc(relPath)}</span>
-  <button class="omd-toggle" id="omd-toggle" aria-label="切换深浅主题">🌓</button>
+  ${chromeControls()}
 </header>
 <article class="prose omd-article">
 ${bodyHtml}
 </article>
-<script>document.getElementById('omd-toggle').addEventListener('click',function(){var d=document.documentElement.classList.toggle('dark');try{localStorage.setItem('omd-theme-mode',d?'dark':'light')}catch(e){}})</script>
+${chromeScript()}
 </body>
 </html>`
 }
@@ -202,7 +294,7 @@ function indexPage(entries: string[]): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>omd · ${esc(root)}</title>
-<script>(function(){try{var m=localStorage.getItem('omd-theme-mode');var d=m?m==='dark':matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.classList.toggle('dark',d)}catch(e){}})()</script>
+<script>${THEME_INIT}</script>
 ${cssFiles.map((f) => `<link rel="stylesheet" href="/_next/static/chunks/${esc(f)}">`).join('\n')}
 <style>
 .omd-index{max-width:46rem;margin:0 auto;padding:48px 20px}
@@ -213,14 +305,22 @@ ${cssFiles.map((f) => `<link rel="stylesheet" href="/_next/static/chunks/${esc(f
 .omd-index a{display:block;padding:10px 8px;color:var(--foreground);text-decoration:none;word-break:break-all}
 .omd-index a:hover{background:var(--accent);border-radius:8px}
 .omd-empty{color:var(--muted-foreground)}
+.omd-index-bar{position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:space-between;padding:10px 20px;background:color-mix(in oklab,var(--background) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--border);font-size:13px;color:var(--muted-foreground)}
+.omd-index-bar .omd-brand{font-weight:600;color:var(--foreground)}
+${CHROME_CSS}
 </style>
 </head>
 <body>
+<header class="omd-index-bar">
+  <span class="omd-brand">omd</span>
+  ${chromeControls()}
+</header>
 <main class="omd-index">
   <h1>omd · Markdown 阅读器</h1>
   <p class="omd-root">${esc(root)}</p>
   ${entries.length ? `<ul>\n${items}\n  </ul>` : '<p class="omd-empty">该目录下没有 .md 文件</p>'}
 </main>
+${chromeScript()}
 </body>
 </html>`
 }
