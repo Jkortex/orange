@@ -61,3 +61,11 @@ Static-export personal blog: Next.js 16 (`output: 'export'`) + React 19 + Tailwi
 2. Vitest defaults to `environment: 'node'` — **DOM tests need `// @vitest-environment jsdom` on line 1**
 3. Content-layer tests use temp-dir fixtures (`GetOptions.contentDir`) + `clearContentCache()` — **never depend on real `content/`**
 4. Server components: assert HTML via `test-utils/render-server.ts`; Audio: `test-utils/mock-audio.ts`; stub jsdom gaps (`matchMedia`/`scrollIntoView`/`ResizeObserver`/`navigator.clipboard`) — `Not implemented: navigation / scrollTo` noise is expected
+
+<!-- agent-wiki:start -->
+## Repository Wiki (agent-wiki)
+
+- 项目详细文档在 `wiki/index.md`（项目概览、模块地图、关键流程）
+- 需要理解代码结构、模块职责或关键流程时，先读 wiki 对应页面，再按需查看源码
+- 修改源码后，若涉及架构或模块行为，运行 `/agent-wiki update` 更新受影响页面
+<!-- agent-wiki:end -->
